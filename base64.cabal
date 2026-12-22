@@ -96,7 +96,6 @@ test-suite base64-tests
     , base64-bytestring
     , bytestring         >=0.11
     , QuickCheck
-    , random-bytestring
     , tasty
     , tasty-hunit
     , tasty-quickcheck
