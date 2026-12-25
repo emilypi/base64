@@ -30,6 +30,7 @@ import Foreign.ForeignPtr
 import Foreign.Ptr
 import Foreign.Storable
 
+import GHC.ByteOrder
 import GHC.Word
 
 
@@ -62,10 +63,17 @@ innerLoop !etable !sptr !dptr !end finish = go sptr dptr
         !y <- w64_16 <$> peekElemOff etable (fromIntegral c)
         !z <- w64_16 <$> peekElemOff etable (fromIntegral d)
 
-        let !xx = w
-               .|. unsafeShiftL x 16
-               .|. unsafeShiftL y 32
-               .|. unsafeShiftL z 48
+        -- The four 16-bit table entries must land in memory in source
+        -- order, so their placement within the word depends on byte order.
+        let !xx = case targetByteOrder of
+              LittleEndian -> w
+                .|. unsafeShiftL x 16
+                .|. unsafeShiftL y 32
+                .|. unsafeShiftL z 48
+              BigEndian -> z
+                .|. unsafeShiftL y 16
+                .|. unsafeShiftL x 32
+                .|. unsafeShiftL w 48
 
         poke dst (fromIntegral xx)
 

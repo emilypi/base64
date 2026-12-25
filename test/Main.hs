@@ -551,6 +551,13 @@ rfcVectors Harness{..} = testGroup "RFC 4648 Test Vectors"
       , testCaseUrl "<<??>" "PDw_Pz4="
       , testCaseUrl "<<??>>" "PDw_Pz4-"
       ]
+    , testGroup "inputs long enough for the Word64 loop"
+      [ testCaseStd "foobarfoobar" "Zm9vYmFyZm9vYmFy"
+      , testCaseStd "Many hands make light work." "TWFueSBoYW5kcyBtYWtlIGxpZ2h0IHdvcmsu"
+      , testCaseStd "<<??>><<??>><<??>" "PDw/Pz4+PDw/Pz4+PDw/Pz4="
+      , testCaseUrl "<<??>><<??>>" "PDw_Pz4-PDw_Pz4-"
+      , testCaseUrl "<<??>><<??>><<??>" "PDw_Pz4-PDw_Pz4-PDw_Pz4="
+      ]
     ]
   where
     testCaseStd s t =
