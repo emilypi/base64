@@ -51,7 +51,7 @@ innerLoop !etable !sptr !dptr !end finish = go sptr dptr
       | plusPtr src 7 >= end =
         W16.innerLoop etable (castPtr src) (castPtr dst) (castPtr end) finish
       | otherwise = do
-        !t <- peekWord64BE src
+        !t <- peekWord64BEUnaligned src
 
         let !a = unsafeShiftR t 52 .&. 0xfff
             !b = unsafeShiftR t 40 .&. 0xfff
@@ -79,6 +79,30 @@ innerLoop !etable !sptr !dptr !end finish = go sptr dptr
 
         go (plusPtr src 6) (plusPtr dst 8)
 {-# inline innerLoop #-}
+
+-- The source pointer advances by 6 bytes, so it is not 8-byte aligned in
+-- general. A direct 64-bit load faults on some architectures (e.g. armhf),
+-- so read the eight bytes individually and assemble them big-endian.
+peekWord64BEUnaligned :: Ptr Word64 -> IO Word64
+peekWord64BEUnaligned p = do
+    let bp = castPtr p :: Ptr Word8
+    b0 <- peekByteOff bp 0 :: IO Word8
+    b1 <- peekByteOff bp 1 :: IO Word8
+    b2 <- peekByteOff bp 2 :: IO Word8
+    b3 <- peekByteOff bp 3 :: IO Word8
+    b4 <- peekByteOff bp 4 :: IO Word8
+    b5 <- peekByteOff bp 5 :: IO Word8
+    b6 <- peekByteOff bp 6 :: IO Word8
+    b7 <- peekByteOff bp 7 :: IO Word8
+    return $! (fromIntegral b0 `unsafeShiftL` 56)
+      .|. (fromIntegral b1 `unsafeShiftL` 48)
+      .|. (fromIntegral b2 `unsafeShiftL` 40)
+      .|. (fromIntegral b3 `unsafeShiftL` 32)
+      .|. (fromIntegral b4 `unsafeShiftL` 24)
+      .|. (fromIntegral b5 `unsafeShiftL` 16)
+      .|. (fromIntegral b6 `unsafeShiftL` 8)
+      .|. fromIntegral b7
+{-# inline peekWord64BEUnaligned #-}
 
 decodeLoop
     :: Ptr Word8
