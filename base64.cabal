@@ -21,7 +21,7 @@ extra-doc-files:
   MIGRATION-2.0.md
   MIGRATION-2.1.md
 
-tested-with:     GHC ==9.6.7 || ==9.8.4 || ==9.10.3 || ==9.12.4 || ==9.14.1
+tested-with:     GHC ==9.10.3 || ==9.12.4 || ==9.14.1
 
 
 extra-source-files:
@@ -73,7 +73,7 @@ library
     cc-options:     -O2 -std=c99
 
   build-depends:
-      base           >=4.18     && <4.23
+      base           >=4.20     && <4.23
     , bytestring     >=0.11     && <0.13
     , deepseq        >=1.4.4.0  && <1.6
     , text           >=2.0      && <2.3

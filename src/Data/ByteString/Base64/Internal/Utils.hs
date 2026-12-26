@@ -1,5 +1,6 @@
 {-# LANGUAGE BangPatterns #-}
 {-# LANGUAGE MagicHash #-}
+{-# LANGUAGE UnboxedTuples #-}
 -- |
 -- Module       : Data.ByteString.Base64.Internal
 -- Copyright    : (c) 2019-2026 Emily Pillmore
@@ -40,6 +41,7 @@ import Foreign.Storable
 import GHC.ByteOrder
 import GHC.Exts
 import GHC.ForeignPtr
+import GHC.IO (IO(..))
 import GHC.Word
 
 import System.IO.Unsafe
@@ -160,8 +162,14 @@ peekWord32BE p = case targetByteOrder of
   BigEndian -> peek p
 {-# inline peekWord32BE #-}
 
+-- The unaligned primop avoids a faulting 64-bit load when the pointer is not
+-- 8-byte aligned (e.g. on armhf).
 peekWord64BE :: Ptr Word64 -> IO Word64
-peekWord64BE p = case targetByteOrder of
-  LittleEndian -> byteSwap64 <$> peek p
-  BigEndian -> peek p
-{-# inline peekWord64BE #-}
+peekWord64BE (Ptr p) = IO $ \s ->
+  case readWord8OffAddrAsWord64# p 0# s of
+    (# s', w #) -> (# s', fromBE (W64# w) #)
+  where
+    fromBE = case targetByteOrder of
+      LittleEndian -> byteSwap64
+      BigEndian -> id
+{-# INLINE peekWord64BE #-}
